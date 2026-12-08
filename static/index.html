@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#2d211b">
+  <title>기업 재무 비교 · OpenDART XBRL</title>
+  <script id="chart-library" async src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+  <style>
+    :root { color-scheme: light; --ink:#281e19; --muted:#695950; --line:#e8ded5; --paper:#fff; --bg:#f7f4f0; --accent:#f37321; --accent-dark:#943707; --pale:#fff1e6; font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+    * { box-sizing:border-box; } [hidden] { display:none!important; }
+    body { margin:0; background:var(--bg); color:var(--ink); line-height:1.55; min-width:320px; }
+    button,input,select { font:inherit; } button,select { cursor:pointer; } button:disabled { opacity:.55; cursor:default; }
+    :focus-visible { outline:3px solid #cc570f; outline-offset:3px; } a { color:var(--accent-dark); text-underline-offset:3px; }
+    .shell { width:min(1300px, calc(100% - 48px)); margin-inline:auto; }
+    header { border-top:4px solid var(--accent); background:#fff; border-bottom:1px solid var(--line); }
+    .header-inner { min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:13px; }
+    .brand { display:flex; align-items:center; gap:15px; font-size:1rem; font-weight:800; }
+    .brand-name { font:700 1.15rem Arial,sans-serif; letter-spacing:-.035em; display:flex; gap:8px; align-items:center; }
+    .brand-logo { position:relative; display:inline-grid; min-width:118px; height:49px; align-items:center; }
+    .brand-logo img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#fff; }
+    .brand-mark { width:35px; height:32px; position:relative; display:inline-block; }
+    .brand-mark i { position:absolute; border:2px solid var(--accent); border-radius:50%; width:22px; height:22px; left:0; top:9px; }
+    .brand-mark i:nth-child(2) { border-color:#f89b6c; width:24px; height:24px; left:10px; top:4px; }
+    .brand-mark i:nth-child(3) { border-color:#fbb584; width:16px; height:16px; left:5px; top:0; }
+    .brand-title { border-left:1px solid var(--line); padding-left:15px; white-space:nowrap; }
+    .source { font-size:.875rem; color:var(--muted); text-decoration:none; white-space:nowrap; }
+    .source:hover { text-decoration:underline; }
+    .hero { margin:24px 0 20px; background:#2f231d; color:white; padding:clamp(23px,4vw,39px); border-radius:14px; border-left:5px solid var(--accent); position:relative; isolation:isolate; overflow:hidden; }
+    .hero::before,.hero::after { content:""; position:absolute; z-index:-1; border-radius:50%; border:1px solid #f3732160; background:#f3732112; }
+    .hero::before { width:260px; height:260px; right:-35px; top:-70px; box-shadow:0 0 0 17px #f3732117; }
+    .hero::after { width:166px; height:166px; right:132px; top:42px; box-shadow:0 0 0 12px #f3732115; }
+    h1,h2,h3,p { margin:0; } h1 { font-size:clamp(1.8rem,4vw,2.7rem); line-height:1.2; letter-spacing:-.06em; }
+    .hero p { color:#f6dace; margin:.65rem 0 0; }
+    .layout { display:grid; grid-template-columns:minmax(265px,300px) minmax(0,1fr); gap:18px; align-items:start; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 4px 14px #422b1509; min-width:0; }
+    .filters { padding:21px; }
+    .section-title,.result-title { letter-spacing:-.035em; } .section-title { font-size:1.15rem; margin-bottom:15px; }
+    .field { margin-bottom:17px; min-width:0; } .field-header { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    label,.field-label { display:block; font-size:.875rem; font-weight:750; }
+    .count,.help { color:var(--muted); font-size:.8125rem; }
+    .companies { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px; }
+    .chip { border:1px solid #f3ceb5; border-radius:7px; display:inline-flex; gap:6px; align-items:center; background:var(--pale); color:#74330e; font-size:.875rem; font-weight:750; padding:3px 3px 3px 8px; }
+    .chip button { border:0; background:transparent; color:inherit; width:27px; height:26px; border-radius:4px; }
+    .chip button:hover { background:#f9d6bf; }
+    .search-wrap { position:relative; }
+    .search-form { display:flex; gap:6px; align-items:center; }
+    input, select { min-width:0; width:100%; border:1px solid var(--line); border-radius:7px; min-height:41px; background:#fff; padding:7px 9px; color:var(--ink); }
+    .field > select { margin-top:7px; }
+    select { appearance:none; padding-right:28px; background:linear-gradient(45deg, transparent 50%, #77665a 50%) right 14px center / 5px 5px no-repeat,linear-gradient(135deg, #77665a 50%, transparent 50%) right 9px center / 5px 5px no-repeat,#fff; }
+    .search-button,.secondary { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:7px; min-height:41px; padding:6px 11px; font-size:.875rem; font-weight:750; white-space:nowrap; }
+    .search-button { background:var(--pale); color:var(--accent-dark); border-color:#ecc4aa; }
+    .search-button:hover:not(:disabled),.secondary:hover:not(:disabled) { background:#ffeadb; }
+    #search-status { margin-top:.5rem; }
+    .suggestions { position:absolute; z-index:3; inset:100% 0 auto; margin-top:5px; max-height:245px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fff; box-shadow:0 9px 24px #281e192c; }
+    .suggestions button { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; text-align:left; gap:8px; border:0; border-bottom:1px solid #f3ede7; background:#fff; color:var(--ink); padding:9px 10px; font-size:.875rem; }
+    .suggestions button:hover,.suggestions button:focus-visible { background:var(--pale); outline-offset:-3px; }
+    .account-suggestions button { display:block; }
+    .account-suggestions strong,.account-suggestions .help { display:block; overflow-wrap:anywhere; }
+    .account-suggestions .help { font-family:ui-monospace,monospace; }
+    .selected-account { margin:0 0 7px; color:var(--accent-dark); font-size:.875rem; font-weight:750; overflow-wrap:anywhere; }
+    fieldset { padding:0; border:0; margin:0; } legend { padding:0; margin-bottom:7px; }
+    .basis { display:grid; grid-template-columns:1fr 1fr; border-radius:8px; border:1px solid var(--line); padding:3px; gap:3px; background:#f8f5f1; }
+    .basis label { cursor:pointer; position:relative; text-align:center; }
+    .basis input { position:absolute; width:1px; height:1px; min-height:0; opacity:0; }
+    .basis span { display:block; border-radius:5px; padding:6px 9px; color:var(--muted); }
+    .basis input:checked + span { color:var(--accent-dark); background:#fff; box-shadow:0 1px 4px #41261627; }
+    .basis input:focus-visible + span { outline:2px solid var(--accent-dark); }
+    .primary { min-height:44px; width:100%; border:1px solid #e66b21; border-radius:8px; background:var(--accent); color:#23140b; font-weight:800; }
+    .primary:hover:not(:disabled) { background:#ff8e46; }
+    .workspace { padding:22px; min-height:460px; }
+    .result-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:12px; }
+    .result-title { font-size:1.37rem; }
+    .result-meta { color:var(--muted); font-size:.875rem; margin-top:3px; }
+    .actions { display:flex; gap:7px; align-items:center; }
+    .actions select { width:auto; font-size:.875rem; font-weight:700; }
+    .tabs { display:flex; gap:13px; margin-top:15px; border-bottom:1px solid var(--line); overflow-x:auto; }
+    .tabs button { background:transparent; color:var(--muted); white-space:nowrap; border:0; border-bottom:3px solid transparent; margin-bottom:-1px; padding:9px 3px; font-size:.875rem; font-weight:750; }
+    .tabs button[aria-selected="true"] { color:var(--accent-dark); border-bottom-color:var(--accent); }
+    .tabs button:focus-visible { outline-offset:-3px; }
+    .panel { margin-top:17px; min-width:0; }
+    .message { background:#f9f6f2; border:1px dashed var(--line); border-radius:9px; padding:18px; margin-top:17px; text-align:center; color:var(--muted); }
+    .message[data-kind="error"] { background:#fff0e9; color:#8b3111; border-color:#eebba5; }
+    .message[data-kind="note"] { text-align:left; }
+    .message[data-kind="loading"]::before { content:""; display:inline-block; width:13px; height:13px; margin-right:9px; border:2px solid #ecd3c2; border-top-color:var(--accent-dark); border-radius:50%; vertical-align:-1px; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:reduce) { .message[data-kind="loading"]::before { animation:none; } }
+    .chart-frame { position:relative; margin-bottom:16px; } canvas { display:block; }
+    .fallback-chart { display:grid; gap:11px; } .fallback-row { display:grid; grid-template-columns:minmax(90px,1fr) 3fr; gap:12px; align-items:start; font-size:.875rem; }
+    .fallback-bars { display:grid; gap:4px; } .fallback-bar { display:grid; grid-template-columns:minmax(55px,1.1fr) 2fr minmax(75px,1fr); gap:8px; align-items:center; }
+    .bar-track { height:8px; background:#f2e9e2; border-radius:3px; } .bar-fill { display:block; height:100%; border-radius:3px; }
+    .table-scroll { overflow:auto; } table { width:100%; border-collapse:collapse; font-size:.875rem; }
+    th,td { text-align:left; padding:9px 10px; border-bottom:1px solid #f0e8e0; vertical-align:top; }
+    thead th { background:#f7eee7; white-space:nowrap; color:#5f4c40; }
+    tbody th { font-weight:750; } tr.total { background:#fff6ee; font-weight:800; }
+    .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .raw-controls { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+    .raw-controls input,.raw-controls select { margin-top:4px; font-weight:400; }
+    .raw-label { min-width:130px; overflow-wrap:anywhere; } .raw-value { max-width:36ch; overflow-wrap:anywhere; }
+    .dims { min-width:130px; max-width:40ch; overflow-wrap:anywhere; }
+    .pagination { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; }
+    .report-links { display:flex; flex-wrap:wrap; gap:8px 15px; margin-top:12px; font-size:.875rem; }
+    footer { padding:19px 1px 28px; font-size:.875rem; color:var(--muted); }
+    @media(max-width:900px) { .layout { grid-template-columns:minmax(210px,240px) minmax(0,1fr); } .filters,.workspace { padding:15px; } }
+    @media(max-width:720px) { .shell { width:calc(100% - 26px); } .layout { grid-template-columns:minmax(0,1fr); } .hero { margin:16px 0; } .workspace { min-height:310px; } .raw-controls { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:380px) { .brand,.brand-title { gap:5px; padding-left:5px; } .brand-logo { min-width:101px; } .source { font-size:.75rem; } .fallback-bar { grid-template-columns:1fr 1fr; } .bar-track { display:none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell header-inner">
+      <div class="brand">
+        <span class="brand-logo">
+          <span class="brand-name" aria-hidden="true"><span class="brand-mark"><i></i><i></i><i></i></span>Hanwha</span>
+          <img id="logo" src="https://www.hanwha.com/assets/img/page/newsroom/media-library/brand-system-toolkit/hanwha-logo.jpg" alt="한화">
+        </span>
+        <span class="brand-title">재무 비교</span>
+      </div>
+      <a class="source" href="https://opendart.fss.or.kr/" target="_blank" rel="noopener">금융감독원 OpenDART</a>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="hero">
+      <h1>기업 재무 비교</h1>
+      <p>사업·분기·반기보고서의 재무제표와 주석에 공시된 계정을 비교합니다.</p>
+    </div>
+    <div class="layout">
+      <form id="filters" class="card filters">
+        <h2 class="section-title">비교 조건</h2>
+        <div class="field" id="company-field">
+          <div class="field-header"><label for="search">기업</label><span id="count" class="count" aria-live="polite"></span></div>
+          <div class="companies" id="selected" aria-label="선택한 기업"></div>
+          <div class="search-wrap">
+            <div class="search-form">
+              <input autocomplete="off" type="search" id="search" placeholder="기업명·종목코드" aria-describedby="search-status">
+              <button class="search-button" type="button" id="search-button" aria-controls="suggestions" aria-expanded="false">검색</button>
+            </div>
+            <p class="help" role="status" id="search-status" hidden></p>
+            <div class="suggestions" id="suggestions" hidden></div>
+          </div>
+        </div>
+        <label class="field">사업연도<select id="year" name="year"></select></label>
+        <label class="field">보고서
+          <select id="report" name="report">
+            <option value="11011">사업보고서 (연간)</option>
+            <option value="11013">1분기보고서</option>
+            <option value="11012">반기보고서</option>
+            <option value="11014">3분기보고서</option>
+          </select>
+        </label>
+        <fieldset class="field">
+          <legend class="field-label">재무제표 기준</legend>
+          <div class="basis">
+            <label><input type="radio" name="basis" value="연결" checked><span>연결</span></label>
+            <label><input type="radio" name="basis" value="별도"><span>별도</span></label>
+          </div>
+        </fieldset>
+        <div class="field" id="account-field">
+          <label for="account-search">XBRL 계정</label>
+          <p class="selected-account" id="selected-account" aria-live="polite">선택한 계정 · 유형자산</p>
+          <div class="search-wrap">
+            <div class="search-form">
+              <input autocomplete="off" type="search" id="account-search" placeholder="한글 계정명·XBRL 코드" aria-describedby="account-status">
+              <button class="search-button" type="button" id="account-button" aria-controls="account-suggestions" aria-expanded="false">찾기</button>
+            </div>
+            <p class="help" role="status" id="account-status" hidden></p>
+            <div class="suggestions account-suggestions" id="account-suggestions" hidden></div>
+          </div>
+        </div>
+        <button id="compare-button" class="primary" type="submit">비교하기</button>
+      </form>
+      <section class="card workspace" aria-labelledby="result-title">
+        <div class="result-heading">
+          <div><h2 class="result-title" id="result-title">유형자산 비교</h2><p id="meta" class="result-meta"></p></div>
+          <div class="actions">
+            <select id="unit" aria-label="표시 단위"><option value="100000000">억원</option><option value="1000000">백만원</option><option value="1">원</option></select>
+            <button type="button" id="export" class="secondary" disabled>CSV 다운로드</button>
+          </div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="비교 결과">
+          <button id="tab-summary" type="button" role="tab" aria-selected="true" aria-controls="summary">기말잔액 내역</button>
+          <button id="tab-movements" type="button" role="tab" aria-selected="false" aria-controls="movements" tabindex="-1">당기 변동내역</button>
+          <button id="tab-facts" type="button" role="tab" aria-selected="false" aria-controls="facts" tabindex="-1">원본 fact 표</button>
+        </div>
+        <p id="status" class="message" role="status">비교하기를 눌러 2025년 유형자산 공시를 조회하세요.</p>
+        <p id="file-preview" class="report-links" hidden></p>
+        <div id="summary" class="panel" role="tabpanel" aria-labelledby="tab-summary" hidden>
+          <div class="chart-frame" id="chart-frame" hidden><canvas id="chart" role="img" aria-label="기업별 계정 금액 막대차트. 정확한 값은 아래 표에 표시됩니다."></canvas></div>
+          <div class="fallback-chart" id="fallback-chart" hidden></div>
+          <div class="table-scroll" id="balance-table"></div>
+        </div>
+        <div id="movements" class="panel" role="tabpanel" aria-labelledby="tab-movements" hidden>
+          <p class="help">취득·처분·감가상각 등은 공시된 부호 그대로 표시합니다.</p>
+          <div class="table-scroll" id="movement-table"></div>
+        </div>
+        <div id="facts" class="panel" role="tabpanel" aria-labelledby="tab-facts" hidden>
+          <div class="raw-controls">
+            <label>검색<input id="raw-search" type="search" placeholder="계정·차원·원본 값"></label>
+            <label>기업<select id="raw-company"><option value="">전체 기업</option></select></label>
+            <label>기준<select id="raw-basis"><option value="">연결·별도</option><option>연결</option><option>별도</option></select></label>
+            <label>기간<select id="raw-period"><option value="">전체 기간</option><option value="instant">시점</option><option value="duration">기간</option></select></label>
+          </div>
+          <p class="message" id="raw-status" role="status" hidden></p>
+          <div class="table-scroll" id="raw-table"></div>
+          <div class="pagination" id="pagination" hidden>
+            <button class="secondary" id="previous" type="button">이전</button>
+            <span class="help" id="page-label"></span>
+            <button class="secondary" id="next" type="button">다음</button>
+          </div>
+        </div>
+        <div class="report-links" id="report-links"></div>
+      </section>
+    </div>
+    <footer>데이터 출처: 금융감독원 OpenDART</footer>
+  </main>
+  <script>
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const directFile = window.location.protocol === 'file:';
+    const directFileMessage = 'HTML 파일을 직접 열었습니다. 공시를 조회하려면 배포 담당자가 공유한 웹 서비스 주소를 열어 주세요.';
+    const PPE = 'PropertyPlantAndEquipment';
+    const AXIS = 'ClassesOfPropertyPlantAndEquipmentAxis';
+    const LIMIT = 5;
+    const PAGE = 60;
+    const accountAliases = {
+      Assets:['총자산'], Liabilities:['총부채'], Equity:['총자본'],
+      RevenueFromContractsWithCustomers:['매출액'], ProfitLoss:['순이익']
+    };
+    const selected = new Map([
+      ['009830', {stock:'009830', name:'한화솔루션'}],
+      ['005930', {stock:'005930', name:'삼성전자'}]
+    ]);
+    const tabs = ['summary','movements','facts'];
+    const palette = ['#c95310','#405a79','#14756a','#824b91','#8c6b21'];
+    const number = new Intl.NumberFormat('ko-KR', {maximumFractionDigits:2});
+    let tab = 'summary';
+    let searchTimer, searchRequest, compareRequest, loaded, result, chart, rawPromise, rawRows;
+    let accountTimer, accountCatalog;
+    let accountQuery = 0;
+    let selectedAccount = {concept:PPE,label:'유형자산'};
+    let rawPage = 0;
+    let rawFiltered = [];
+
+    const logo = $('logo');
+    logo.addEventListener('error', () => { logo.hidden = true; });
+    if (logo.complete && !logo.naturalWidth) logo.hidden = true;
+    for (let year = new Date().getFullYear(); year >= 2015; year--) {
+      $('year').add(new Option(year + '년', year, false, year === 2025));
+    }
+
+    function create(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function message(node, value, kind = '') {
+      node.textContent = value;
+      node.dataset.kind = kind;
+      node.hidden = !value;
+    }
+
+    async function api(endpoint, params, signal) {
+      if (directFile) throw new Error(directFileMessage);
+      let response;
+      try {
+        response = await fetch('/api/' + endpoint + '?' + new URLSearchParams(params), {signal});
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        throw new Error('서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.');
+      }
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (typeof data?.detail === 'string') throw new Error(data.detail);
+        if (response.status === 429) throw new Error('요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.');
+        throw new Error('서버에서 조회를 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      }
+      if (data === null) throw new Error('서버 응답을 읽지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      return data;
+    }
+
+    function renderSelected() {
+      $('selected').replaceChildren(...Array.from(selected.values(), (company) => {
+        const chip = create('span', company.name, 'chip');
+        const button = create('button', '×');
+        button.type = 'button';
+        button.setAttribute('aria-label', company.name + ' 제외');
+        button.addEventListener('click', () => { selected.delete(company.stock); renderSelected(); $('search').focus(); });
+        chip.append(button);
+        return chip;
+      }));
+      $('count').textContent = selected.size + ' / ' + LIMIT + '개';
+      $('search').disabled = $('search-button').disabled = selected.size >= LIMIT;
+    }
+
+    function closeSearch() {
+      clearTimeout(searchTimer);
+      searchRequest?.abort();
+      $('suggestions').hidden = true;
+      $('search-button').setAttribute('aria-expanded', 'false');
+    }
+
+    async function searchCompanies() {
+      closeSearch();
+      const q = $('search').value.trim();
+      if (!q) return message($('search-status'), '기업명 또는 종목코드를 입력해 주세요.');
+      const request = new AbortController();
+      searchRequest = request;
+      message($('search-status'), '기업 목록을 검색하는 중입니다…');
+      try {
+        const companies = await api('companies', {q}, request.signal);
+        if (request.signal.aborted) return;
+        const choices = companies.filter(({stock}) => !selected.has(stock));
+        if (!choices.length) return message($('search-status'), companies.length ? '이미 선택한 기업입니다.' : '검색 결과가 없습니다.');
+        message($('search-status'), '');
+        $('suggestions').replaceChildren(...choices.map((company) => {
+          const button = create('button');
+          button.type = 'button';
+          button.append(create('strong', company.name), create('span', company.stock, 'help'));
+          button.addEventListener('click', () => {
+            selected.set(company.stock, company);
+            $('search').value = '';
+            closeSearch();
+            renderSelected();
+            if (!$('search').disabled) $('search').focus();
+          });
+          return button;
+        }));
+        $('suggestions').hidden = false;
+        $('search-button').setAttribute('aria-expanded', 'true');
+      } catch (error) {
+        if (!request.signal.aborted) message($('search-status'), error.message);
+      }
+    }
+
+    function controls() {
+      return {stocks:[...selected.keys()].join(','), year:$('year').value, report:$('report').value,
+              basis:new FormData($('filters')).get('basis')};
+    }
+
+    function closeAccounts() {
+      clearTimeout(accountTimer);
+      accountQuery++;
+      $('account-suggestions').hidden = true;
+      $('account-button').setAttribute('aria-expanded', 'false');
+      message($('account-status'), '');
+    }
+
+    function accountKey(value) {
+      return value.normalize('NFKC').toLowerCase()
+        .replace(/^(?:[a-z][\w.-]*:|(?:ifrs-full|dart(?:-gcd)?|entity)_)/, '')
+        .replace(/[^\p{L}\p{N}]/gu, '');
+    }
+
+    function fetchAccounts(filters) {
+      const key = [filters.stocks, filters.year, filters.report, filters.basis].join('/');
+      if (accountCatalog?.key === key) return accountCatalog.request;
+      const request = api('concepts', filters).catch((error) => {
+        if (accountCatalog?.request === request) accountCatalog = undefined;
+        throw error;
+      });
+      accountCatalog = {key, request};
+      return request;
+    }
+
+    function chooseAccount(account) {
+      selectedAccount = account;
+      $('selected-account').textContent = '선택한 계정 · ' + account.label;
+      $('account-search').value = '';
+      closeAccounts();
+      loadComparison();
+    }
+
+    async function searchAccounts() {
+      closeAccounts();
+      const query = accountKey($('account-search').value.trim());
+      if (selected.size < 2) {
+        return message($('account-status'), '공통 계정을 찾으려면 기업을 2개 이상 선택해 주세요.');
+      }
+      const requestNumber = accountQuery;
+      message($('account-status'), '공통 XBRL 계정을 불러오는 중입니다. 첫 조회는 10~30초 정도 걸릴 수 있습니다.');
+      try {
+        const accounts = await fetchAccounts(controls());
+        if (requestNumber !== accountQuery) return;
+        const matches = [[], [], []];
+        for (const account of accounts) {
+          const aliases = Object.hasOwn(accountAliases, account.concept) ? accountAliases[account.concept] : [];
+          const names = [account.label, account.concept, ...aliases].map(accountKey);
+          if (!query || names.includes(query)) matches[0].push(account);
+          else if (names.some((name) => name.startsWith(query))) matches[1].push(account);
+          else if (names.some((name) => name.includes(query))) matches[2].push(account);
+        }
+        const ranked = matches.flat();
+        if (!ranked.length) return message($('account-status'), '선택한 조건에 일치하는 공통 XBRL 계정이 없습니다.');
+        message($('account-status'), ranked.length > 20 ? ranked.length + '개 중 20개 표시 · 계정명이나 코드로 좁힐 수 있습니다.' : '');
+        $('account-suggestions').replaceChildren(...ranked.slice(0,20).map((account) => {
+          const button = create('button');
+          button.type = 'button';
+          button.append(create('strong', account.label), create('span', account.concept, 'help'));
+          button.addEventListener('click', () => chooseAccount(account));
+          return button;
+        }));
+        $('account-suggestions').hidden = false;
+        $('account-button').setAttribute('aria-expanded', 'true');
+      } catch (error) {
+        if (requestNumber === accountQuery) message($('account-status'), error.message, 'error');
+      }
+    }
+
+    async function loadComparison() {
+      if (selected.size < 2) {
+        message($('status'), '비교할 기업을 2개 이상 선택해 주세요.', 'error');
+        return;
+      }
+      compareRequest?.abort();
+      const request = new AbortController();
+      compareRequest = request;
+      const filters = controls();
+      const key = [filters.stocks, filters.year, filters.report].join('/');
+      $('compare-button').disabled = true;
+      $('export').disabled = true;
+      result = null;
+      if (loaded?.key !== key) {
+        rawRows = undefined;
+      }
+      if (!rawRows) rawPromise = undefined;
+      document.querySelector('.workspace').setAttribute('aria-busy', 'true');
+      $('report-links').replaceChildren();
+      updatePanels();
+      message($('status'), '선택한 보고서와 XBRL 주석을 불러오는 중입니다. 첫 조회는 10~30초 정도 걸릴 수 있습니다.', 'loading');
+      try {
+        const comparison = await api('compare', {...filters, concept:selectedAccount.concept, axis:AXIS}, request.signal);
+        if (request.signal.aborted) return;
+        result = comparison;
+        const change = loaded?.key !== key;
+        const basisChanged = loaded?.basis !== filters.basis;
+        loaded = {key, request, ...filters};
+        if (basisChanged) $('raw-basis').value = filters.basis;
+        if (change) {
+          $('raw-company').replaceChildren(new Option('전체 기업',''), ...result.companies.map(({name,stock}) => new Option(name,stock)));
+          $('raw-search').value = '';
+          $('raw-period').value = '';
+        }
+        $('result-title').textContent = result.label + ' 비교';
+        $('meta').textContent = result.year + '년 ' + result.report_name + ' · ' + result.period_end + ' 기준 · ' + result.basis + '재무제표';
+        $('tab-summary').textContent = result.period_label + ' 내역';
+        const links = result.reports.map(({stock,receipt}) => {
+          const company = result.companies.find((item) => item.stock === stock).name;
+          const link = create('a', company + ' ' + result.report_name);
+          link.href = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=' + encodeURIComponent(receipt);
+          link.target = '_blank';
+          link.rel = 'noopener';
+          return link;
+        });
+        $('report-links').replaceChildren(...links);
+        message($('status'), '');
+        renderActive();
+      } catch (error) {
+        if (!request.signal.aborted) message($('status'), error.message, 'error');
+      } finally {
+        if (compareRequest === request) {
+          $('compare-button').disabled = false;
+          document.querySelector('.workspace').setAttribute('aria-busy', 'false');
+        }
+      }
+    }
+
+    const unitName = () => $('unit').selectedOptions[0].text;
+    const divisor = () => Number($('unit').value);
+
+    function displayAmount(value, unit = 'KRW') {
+      if (value === null || value === undefined) return '—';
+      if (unit === 'KRW' && divisor() !== 1) return number.format(Number(value) / divisor());
+      const [whole, fraction] = String(value).split('.');
+      const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return fraction ? grouped + '.' + fraction : grouped;
+    }
+
+    function table(headers, rows) {
+      const node = create('table');
+      const head = node.createTHead().insertRow();
+      for (const [title, style] of headers) {
+        const cell = create('th', title, style);
+        cell.scope = 'col';
+        head.append(cell);
+      }
+      const body = node.createTBody();
+      for (const {cells, total} of rows) {
+        const tr = body.insertRow();
+        if (total) tr.className = 'total';
+        for (const [index, [text, style, tooltip]] of cells.entries()) {
+          const cell = create(index === 0 ? 'th' : 'td', text, style);
+          if (index === 0) cell.scope = 'row';
+          if (tooltip) cell.title = tooltip;
+          tr.append(cell);
+        }
+      }
+      return node;
+    }
+
+    function displayMatrix(container, rows, movement = false) {
+      if (!rows.length) {
+        let empty = '선택한 조건에서 비교할 금액을 찾지 못했습니다.';
+        if (movement) empty = result.concept === PPE
+          ? '선택한 조건의 당기 변동 공시가 없습니다.'
+          : '당기 변동내역은 유형자산 주석에서 확인할 수 있습니다.';
+        container.replaceChildren(create('p', empty, 'message'));
+        return;
+      }
+      const headers = movement ? [['변동 항목'],['자산분류']] : [[result.concept === PPE ? '자산분류' : '재무계정']];
+      for (const company of result.companies) headers.push([company.name + ' (' + unitName() + ')','num']);
+      container.replaceChildren(table(headers, rows.map((row) => ({
+        total:!movement && row.member === null,
+        cells:[
+          [movement && row.label !== row.category ? row.category + ' · ' + row.label : row.label, undefined, row.concept || row.member],
+          ...(movement ? [[row.member_label]] : []),
+          ...result.companies.map(({stock}) => [displayAmount(row.values[stock]), 'num', row.values[stock] === null ? '' : row.values[stock] + ' 원'])
+        ]
+      }))));
+    }
+
+    function renderChart() {
+      chart?.destroy();
+      chart = undefined;
+      $('chart-frame').hidden = true;
+      $('fallback-chart').hidden = true;
+      const rows = result.rows.filter(({values}) => Object.values(values).some((value) => value !== null));
+      if (!rows.length) return;
+      if (typeof window.Chart === 'function') {
+        $('chart-frame').hidden = false;
+        $('chart-frame').style.height = Math.max(245, rows.length * (18 + result.companies.length * 11) + 50) + 'px';
+        chart = new window.Chart($('chart'), {
+          type:'bar',
+          data:{labels:rows.map(({label}) => label), datasets:result.companies.map((company, i) => ({
+            label:company.name, data:rows.map(({values}) => values[company.stock] === null ? null : Number(values[company.stock]) / divisor()),
+            backgroundColor:palette[i], borderRadius:3, maxBarThickness:20
+          }))},
+          options:{indexAxis:'y', responsive:true, maintainAspectRatio:false, animation:false,
+            scales:{x:{title:{display:true,text:unitName()}, ticks:{callback:(value) => number.format(value)}}, y:{grid:{display:false}}}}
+        });
+        return;
+      }
+      const max = Math.max(1, ...rows.flatMap(({values}) => Object.values(values).map((value) => Math.abs(Number(value)))));
+      $('fallback-chart').replaceChildren(...rows.map((row) => {
+        const group = create('div', undefined, 'fallback-row');
+        const bars = create('div', undefined, 'fallback-bars');
+        for (const [i, company] of result.companies.entries()) {
+          const value = row.values[company.stock];
+          const item = create('div', undefined, 'fallback-bar');
+          const track = create('span', undefined, 'bar-track');
+          const fill = create('i', undefined, 'bar-fill');
+          fill.style.width = Math.abs(Number(value)) / max * 100 + '%';
+          fill.style.backgroundColor = palette[i];
+          track.append(fill);
+          item.append(create('span', company.name), track, create('span', displayAmount(value), 'num'));
+          bars.append(item);
+        }
+        group.append(create('strong', row.label), bars);
+        return group;
+      }));
+      $('fallback-chart').hidden = false;
+    }
+
+    function updatePanels() {
+      for (const id of tabs) {
+        $('tab-' + id).setAttribute('aria-selected', String(id === tab));
+        $('tab-' + id).tabIndex = id === tab ? 0 : -1;
+        $(id).hidden = id !== tab || !result;
+      }
+    }
+
+    function renderActive() {
+      updatePanels();
+      if (!result) return;
+      if (tab === 'summary') {
+        displayMatrix($('balance-table'), result.rows);
+        renderChart();
+        $('export').disabled = !result.rows.length;
+      } else if (tab === 'movements') {
+        displayMatrix($('movement-table'), result.movements, true);
+        $('export').disabled = !result.movements.length;
+      } else {
+        $('export').disabled = true;
+        if (rawRows) renderRaw();
+        else loadRaw();
+      }
+    }
+
+    async function loadRaw() {
+      const context = loaded;
+      message($('raw-status'), '원본 fact를 불러오는 중입니다…', 'loading');
+      $('raw-table').replaceChildren();
+      $('pagination').hidden = true;
+      rawPromise ??= Promise.all(context.stocks.split(',').map((stock) =>
+        api('facts', {stock,year:context.year,report:context.report}, context.request.signal)
+      ));
+      try {
+        const reports = await rawPromise;
+        if (loaded !== context || context.request.signal.aborted) return;
+        rawRows = reports.flatMap((report) => report.facts);
+        rawPage = 0;
+        message($('raw-status'), '');
+        if (tab === 'facts') renderRaw();
+      } catch (error) {
+        if (loaded === context) {
+          rawPromise = undefined;
+          if (!context.request.signal.aborted) message($('raw-status'), error.message, 'error');
+        }
+      }
+    }
+
+    function renderRaw() {
+      if (!rawRows) return;
+      const query = $('raw-search').value.trim().toLowerCase();
+      const stock = $('raw-company').value;
+      const basis = $('raw-basis').value;
+      const period = $('raw-period').value;
+      rawFiltered = rawRows.filter((fact) =>
+        (!stock || stock === fact.stock) && (!basis || basis === fact.basis) && (!period || period === fact.period_type) &&
+        (!query || [fact.concept,fact.label,fact.company,fact.amount,fact.value,JSON.stringify(fact.dims),JSON.stringify(fact.other_dims)]
+          .some((value) => value?.toLowerCase().includes(query)))
+      );
+      const maxPage = Math.max(0, Math.ceil(rawFiltered.length / PAGE) - 1);
+      rawPage = Math.min(rawPage, maxPage);
+      const headers = [['계정'],['기업'],['기준'],['기간'],['차원'],['금액 / 원본 값','num'],['단위'],['decimals']];
+      $('raw-table').replaceChildren(table(headers, rawFiltered.slice(rawPage * PAGE, (rawPage + 1) * PAGE).map((fact) => ({
+        cells:[
+          [fact.label,'raw-label',fact.concept],[fact.company],[fact.basis],
+          [fact.start_date ? fact.start_date + ' ~ ' + fact.end_date : fact.end_date ?? '—'],
+          [Object.entries({...fact.dims,...fact.other_dims}).map(([axis,member]) => axis + ' = ' + member).join('\n') || '—','dims'],
+          [fact.amount !== null ? displayAmount(fact.amount,fact.unit) : (fact.value ?? '—').slice(0,160),'raw-value',fact.value ?? fact.amount],
+          [fact.unit === 'KRW' ? unitName() : fact.unit ?? '—'],[fact.decimals ?? '—']
+        ]
+      }))));
+      $('pagination').hidden = !rawFiltered.length;
+      $('page-label').textContent = number.format(rawFiltered.length) + '건 · ' + (rawPage + 1) + ' / ' + (maxPage + 1) + ' 페이지';
+      $('previous').disabled = rawPage <= 0;
+      $('next').disabled = rawPage >= maxPage;
+      $('export').disabled = !rawFiltered.length;
+      message($('raw-status'), rawFiltered.length ? '' : '조건에 맞는 fact가 없습니다.');
+    }
+
+    function exportCsv() {
+      if (!result) return;
+      const safe = (value) => /^[\s]*[=+@-]/.test(value ?? '') ? "'" + value : value;
+      let rows;
+      if (tab === 'facts') {
+        rows = [['기업','종목코드','계정','concept','기준','기간유형','시작일','종료일','차원','기타차원','원본 금액','원본 값','단위','decimals']];
+        for (const fact of rawFiltered) rows.push([
+          safe(fact.company),fact.stock,safe(fact.label),safe(fact.concept),fact.basis,fact.period_type,fact.start_date,fact.end_date,
+          JSON.stringify(fact.dims),JSON.stringify(fact.other_dims),fact.amount,safe(fact.value),fact.unit,fact.decimals
+        ]);
+      } else {
+        const movement = tab === 'movements';
+        rows = [[...(movement ? ['변동 항목','concept'] : []), movement || result.concept === PPE ? '자산분류' : '재무계정',
+                 ...result.companies.map(({name}) => safe(name) + ' (원)')]];
+        for (const row of movement ? result.movements : result.rows) {
+          rows.push([...(movement ? [safe(row.label),safe(row.concept),safe(row.member_label)] : [safe(row.label)]),
+                     ...result.companies.map(({stock}) => row.values[stock])]);
+        }
+      }
+      const csv = rows.map((row) => row.map((cell) => '"' + String(cell ?? '').replaceAll('"','""') + '"').join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\uFEFF',csv], {type:'text/csv;charset=utf-8'}));
+      const link = create('a');
+      link.href = url;
+      link.download = result.period_end + '-' + result.basis + '-' + result.concept + '-' + tab + '.csv';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),1000);
+    }
+
+    $('filters').addEventListener('submit', (event) => { event.preventDefault(); closeSearch(); closeAccounts(); loadComparison(); });
+    $('search').addEventListener('input', () => {
+      closeSearch();
+      message($('search-status'),'');
+      if ($('search').value.trim()) searchTimer = setTimeout(searchCompanies,230);
+    });
+    $('search').addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Enter') { event.preventDefault(); searchCompanies(); }
+      if (event.key === 'ArrowDown' && !$('suggestions').hidden) {
+        event.preventDefault();
+        $('suggestions').querySelector('button')?.focus();
+      }
+    });
+    $('company-field').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { closeSearch(); $('search').focus(); }
+    });
+    document.addEventListener('focusin', (event) => { if (!$('company-field').contains(event.target)) closeSearch(); });
+    document.addEventListener('pointerdown', (event) => { if (!$('company-field').contains(event.target)) closeSearch(); });
+    $('search-button').addEventListener('click', searchCompanies);
+    $('account-button').addEventListener('click', searchAccounts);
+    $('account-search').addEventListener('input', () => {
+      closeAccounts();
+      accountTimer = setTimeout(searchAccounts, 230);
+    });
+    $('account-search').addEventListener('click', () => {
+      if (!$('account-search').value && $('account-suggestions').hidden) searchAccounts();
+    });
+    $('account-search').addEventListener('keydown', (event) => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Enter') { event.preventDefault(); searchAccounts(); }
+      if (event.key === 'ArrowDown' && !$('account-suggestions').hidden) {
+        event.preventDefault();
+        $('account-suggestions').querySelector('button')?.focus();
+      }
+    });
+    $('account-field').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { closeAccounts(); $('account-search').focus(); }
+    });
+    for (const event of ['focusin', 'pointerdown']) {
+      document.addEventListener(event, (input) => { if (!$('account-field').contains(input.target)) closeAccounts(); });
+    }
+    $('unit').addEventListener('change', renderActive);
+    $('export').addEventListener('click', exportCsv);
+    $('chart-library').addEventListener('load', () => { if (result && tab === 'summary') renderChart(); });
+    for (const [i,id] of tabs.entries()) {
+      const button = $('tab-' + id);
+      button.addEventListener('click', () => { tab = id; renderActive(); });
+      button.addEventListener('keydown', (event) => {
+        const delta = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
+        if (!delta && !['Home','End'].includes(event.key)) return;
+        event.preventDefault();
+        tab = tabs[event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (i + delta + tabs.length) % tabs.length];
+        renderActive();
+        $('tab-' + tab).focus();
+      });
+    }
+    for (const id of ['raw-search','raw-company','raw-basis','raw-period']) {
+      $(id).addEventListener(id === 'raw-search' ? 'input' : 'change', () => { rawPage = 0; renderRaw(); });
+    }
+    $('previous').addEventListener('click', () => { rawPage--; renderRaw(); });
+    $('next').addEventListener('click', () => { rawPage++; renderRaw(); });
+    renderSelected();
+    if (directFile) {
+      message($('status'), directFileMessage, 'note');
+      const localPreview = create('a', '이 PC에서 실행 중인 앱 열기');
+      localPreview.href = 'http://127.0.0.1:8001/';
+      $('file-preview').append(localPreview);
+      $('file-preview').hidden = false;
+    }
+  </script>
+</body>
+</html>
